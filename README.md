@@ -1,137 +1,84 @@
+# 📈 Stock Price Forecasting Dashboard
 
-# Stock Price Forecasting Using Machine Learning and Time Series Analysis
+An interactive stock price forecasting application built using Python, Machine Learning, Time Series Analysis and Streamlit.
 
-## Project Overview
+The project analyzes historical stock market data and generates future closing-price predictions using four trained forecasting models. It provides an interactive dashboard for exploring historical trends, comparing model performance and viewing future predictions.
 
-This project focuses on analyzing historical stock market data and forecasting stock closing prices using Machine Learning and Time Series Forecasting techniques.
+## ✨ Key Features
 
-The project compares five approaches:
+- Interactive stock price dashboard.
+- Historical price and market analytics.
+- Daily percentage return analysis.
+- Forecasting for 12, 30, 60 or custom business days.
+- Four trained forecasting models.
+- Date-wise future price predictions.
+- Model performance comparison.
+- Historical data and forecast CSV downloads.
+- Interactive charts and data exploration.
+- Pastel glassmorphism dashboard design.
 
-- Naive Baseline
-- ARIMA
-- SARIMAX
-- Random Forest Regressor
-- XGBoost Regressor
+## 🤖 Forecasting Models
 
-The objective is to evaluate different forecasting techniques and identify the most effective approach using standard regression metrics.
+| Model | Category | Description |
+|---|---|---|
+| Random Forest | Machine Learning | Ensemble-based regression |
+| XGBoost | Machine Learning | Gradient boosting |
+| ARIMA | Time Series | Autoregressive integrated moving average |
+| SARIMAX | Time Series | Seasonal autoregressive integrated moving average with exogenous variables |
 
-## Project Objectives
-
-- Analyze historical stock market trends.
-- Perform data cleaning and preprocessing.
-- Conduct Exploratory Data Analysis (EDA).
-- Engineer lag and moving-average features.
-- Analyze time-series stationarity.
-- Apply differencing, ACF and PACF analysis.
-- Build and compare Machine Learning models.
-- Develop ARIMA and SARIMAX forecasting models.
-- Evaluate models using MAE, RMSE, MAPE and R².
-- Generate future stock price forecasts.
-- Deploy an interactive application using Streamlit.
-
-## Dataset
-
-**Dataset:** P734 Datasets.csv
-
-The dataset contains historical stock market information with the following columns:
-
-| Feature | Description |
-|---|---|
-| Date | Trading date |
-| Open | Opening stock price |
-| High | Highest stock price |
-| Low | Lowest stock price |
-| Close | Closing stock price |
-| Adj Close | Adjusted closing price |
-| Volume | Trading volume |
-
-The target variable is `Close`.
-
-## Technologies Used
+## 🛠️ Technologies Used
 
 - Python
 - Pandas
 - NumPy
-- Matplotlib
-- Seaborn
 - Scikit-learn
-- Statsmodels
 - XGBoost
-- Pmdarima
-- Jupyter Notebook
+- Statsmodels
+- Joblib
 - Streamlit
-- GitHub
+- Matplotlib / Streamlit charting
+- Jupyter Notebook
+- Git and GitHub
 
-## Project Workflow
+## 📊 Machine Learning Features
 
-1. Data Collection
-2. Data Understanding
-3. Data Cleaning and Preprocessing
-4. Exploratory Data Analysis
-5. Feature Engineering
-6. Train-Test Split (Chronological 80:20)
-7. Stationarity Testing
-8. Differencing and ACF/PACF Analysis
-9. Auto ARIMA
-10. Machine Learning Model Development
-11. ARIMA and SARIMAX Forecasting
-12. Model Evaluation
-13. Future Price Forecasting
-14. Streamlit Deployment
+The machine learning models use historical closing-price information, including:
 
-## Models Implemented
+- Lag features (Lag_1 to Lag_7)
+- Moving averages (MA_5, MA_10 and MA_20)
 
-### 1. Naive Baseline
+These features help the models learn patterns from historical stock prices.
 
-Uses the previous trading day's closing price as the prediction for the next trading day.
+## 🖥️ Dashboard Pages
 
-### 2. ARIMA
+1. **Overview:** Latest closing price, historical statistics and price trends.
+2. **Analytics:** Historical prices, daily returns, trading volume and searchable records.
+3. **Forecast:** Generate predictions and explore date-wise forecast values.
+4. **Model Performance:** Compare trained model evaluation metrics.
+5. **About Project:** Project methodology, dataset information and limitations.
 
-Uses historical closing prices to model time-series patterns and generate forecasts.
+## 📁 Project Structure
 
-### 3. SARIMAX
+```text
+PROJECT 2/
+│
+├── app/
+│   └── streamlit_app.py
+│
+├── artifacts/
+│   ├── random_forest.joblib
+│   ├── xgboost.joblib
+│   ├── arima.joblib
+│   ├── sarimax.joblib
+│   ├── metadata.json
+│   └── model_metrics.csv
+│
+├── P734 Datasets.csv
+├── README.md
+└── requirements.txt
+```
 
-Extends ARIMA by incorporating seasonal components.
-
-### 4. Random Forest
-
-Uses lagged closing prices and moving-average features to predict stock prices.
-
-### 5. XGBoost
-
-Uses gradient-boosted decision trees for stock price prediction.
-
-## Model Performance
-
-The following results were obtained during model evaluation.
-
-| Model | MAE | RMSE | MAPE (%) | R² |
-|---|---:|---:|---:|---:|
-| Naive Baseline | 2.4814 | 3.4304 | 1.2423 | 0.9869 |
-| ARIMA | 2.4851 | 3.4371 | 1.2444 | 0.9869 |
-| SARIMAX | 2.4895 | 3.4429 | 1.2471 | 0.9868 |
-| Random Forest | 5.0161 | 7.3906 | 2.3481 | 0.9392 |
-| XGBoost | 5.5622 | 8.0938 | 2.5846 | 0.9271 |
-
-### Evaluation Summary
-
-The Naive Baseline achieved the strongest overall results across the evaluated metrics.
-
-ARIMA and SARIMAX produced comparable results, while Random Forest and XGBoost showed higher prediction errors.
-
-The results demonstrate that a simple previous-day price benchmark can be highly competitive for this dataset.
-
-## Streamlit Application
-
-The interactive application provides:
-
-- Historical stock price visualization.
-- Exploratory data analysis.
-- Model performance comparison.
-- Forecast visualization.
-- Interactive forecasting interface.
-
-## Run Locally
+## ⚙️ Installation and Setup
 
 ### 1. Clone the repository
 
@@ -142,62 +89,50 @@ git clone YOUR_GITHUB_REPOSITORY_URL
 ### 2. Navigate to the project folder
 
 ```bash
-cd Stock-Price-Forecasting
+cd YOUR_PROJECT_FOLDER
 ```
 
-### 3. Create a virtual environment
-
-```bash
-python -m venv venv
-```
-
-### 4. Activate the environment
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-### 5. Install dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 6. Launch Streamlit
+### 4. Run the Streamlit application
 
 ```bash
 streamlit run app/streamlit_app.py
 ```
 
-## Deployment
+The dashboard will open in your browser.
 
-This application is designed for deployment using Streamlit Community Cloud.
+## 📈 Forecasting Workflow
 
-Deployment steps:
+1. Load and inspect historical stock market data.
+2. Prepare historical price features.
+3. Train and save forecasting models.
+4. Evaluate model performance.
+5. Load trained models into the Streamlit application.
+6. Generate future price predictions.
+7. Visualize predictions and export results.
 
-1. Upload the project to GitHub.
-2. Visit https://share.streamlit.io/
-3. Sign in using GitHub.
-4. Select the project repository.
-5. Choose `app/streamlit_app.py` as the application entry point.
-6. Deploy the application.
+## ⚠️ Limitations
 
-## Limitations
+- Forecast dates represent weekdays and do not automatically exclude exchange holidays.
+- Predictions depend on historical data and learned patterns.
+- Actual market prices can differ significantly from forecasts.
+- This project is intended for educational and analytical purposes, not financial advice.
 
-- Stock prices are influenced by unpredictable market events.
-- Historical patterns do not guarantee future performance.
-- Forecasts are estimates, not guaranteed future prices.
-- Future trading dates may not account for exchange holidays.
-- Model performance depends on the dataset and evaluation methodology.
+## 👩‍💻 Author
 
-## Disclaimer
-
-This project is developed for educational and analytical purposes only. It does not provide financial advice or guarantee investment returns.
-
-## Author
-
-Anusha Ravilla
+**Anusha Ravilla**
 
 Computer Science Graduate | Data Analytics | Data Science | AI/ML
+
+GitHub: https://github.com/ravillaanusha0-cloud
+
+Portfolio: https://ravillaanusha0-cloud.github.io/Anusha-Portfolio/
+
+---
+
+⭐ If you find this project interesting, consider exploring the repository and its implementation.
