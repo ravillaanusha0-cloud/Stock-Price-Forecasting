@@ -1,0 +1,32 @@
+{
+  "feature_columns": [
+    "Lag_1",
+    "Lag_2",
+    "Lag_3",
+    "Lag_4",
+    "Lag_5",
+    "Lag_6",
+    "Lag_7",
+    "MA_5",
+    "MA_10",
+    "MA_20"
+  ],
+  "best_arima_order": [
+    0,
+    1,
+    1
+  ],
+  "best_sarimax_order": [
+    0,
+    1,
+    1
+  ],
+  "best_seasonal_order": [
+    1,
+    0,
+    1,
+    5
+  ],
+  "last_close": 291.519989,
+  "last_date": "2019-12-30"
+}
