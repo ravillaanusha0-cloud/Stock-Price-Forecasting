@@ -123,16 +123,4 @@ The dashboard will open in your browser.
 - Actual market prices can differ significantly from forecasts.
 - This project is intended for educational and analytical purposes, not financial advice.
 
-## 👩‍💻 Author
-
-**Anusha Ravilla**
-
-Computer Science Graduate | Data Analytics | Data Science | AI/ML
-
-GitHub: https://github.com/ravillaanusha0-cloud
-
-Portfolio: https://ravillaanusha0-cloud.github.io/Anusha-Portfolio/
-
----
-
 ⭐ If you find this project interesting, consider exploring the repository and its implementation.
