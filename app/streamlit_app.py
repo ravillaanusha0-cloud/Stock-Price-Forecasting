@@ -9,10 +9,10 @@ import numpy as np
 import joblib
 import plotly.graph_objects as go
 
-from plotly.subplots import make_subplots
 from huggingface_hub import hf_hub_download
 
 warnings.filterwarnings("ignore")
+
 
 # ============================================================
 # 1. PAGE CONFIGURATION
@@ -25,20 +25,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-ROOT = os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__))
-)
-
-DATA_PATH = os.path.join(ROOT, "P734 Datasets.csv")
-ARTIFACTS_PATH = os.path.join(ROOT, "artifacts")
-
-METADATA_PATH = os.path.join(
-    ARTIFACTS_PATH, "metadata.json"
-)
-
-METRICS_PATH = os.path.join(
-    ARTIFACTS_PATH, "model_metrics.csv"
-)
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+PARENT_DIR = os.path.dirname(APP_DIR)
 
 HF_REPO_ID = "ravillaanusha/Stock-Price-Forecasting"
 
@@ -55,8 +43,43 @@ DEFAULT_FEATURES = [
     "MA_5", "MA_10", "MA_20"
 ]
 
+
 # ============================================================
-# 2. PROFESSIONAL AURORA THEME
+# 2. FIND PROJECT FILES
+# ============================================================
+
+def find_project_file(filename):
+    """Find a file in the app directory or project directory."""
+
+    possible_paths = [
+        os.path.join(APP_DIR, filename),
+        os.path.join(PARENT_DIR, filename)
+    ]
+
+    for path in possible_paths:
+        if os.path.exists(path):
+            return path
+
+    return None
+
+
+def find_artifact(filename):
+    """Find an artifact in either possible artifacts folder."""
+
+    possible_paths = [
+        os.path.join(APP_DIR, "artifacts", filename),
+        os.path.join(PARENT_DIR, "artifacts", filename)
+    ]
+
+    for path in possible_paths:
+        if os.path.exists(path):
+            return path
+
+    return None
+
+
+# ============================================================
+# 3. AURORA PASTEL GLASSMORPHISM THEME
 # ============================================================
 
 st.markdown("""
@@ -66,26 +89,33 @@ st.markdown("""
 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap'
 );
 
+/* MAIN BACKGROUND */
+
 .stApp {
     background:
         radial-gradient(
-            circle at 10% 5%,
-            rgba(137, 76, 219, 0.22),
+            circle at 5% 5%,
+            rgba(255, 190, 220, 0.75),
+            transparent 32%
+        ),
+        radial-gradient(
+            circle at 95% 5%,
+            rgba(180, 215, 255, 0.75),
             transparent 30%
         ),
         radial-gradient(
-            circle at 90% 20%,
-            rgba(226, 74, 160, 0.15),
-            transparent 30%
+            circle at 50% 100%,
+            rgba(220, 200, 255, 0.65),
+            transparent 38%
         ),
         linear-gradient(
             135deg,
-            #0c0a1a,
-            #17102c,
-            #10172c
+            #fff5f8,
+            #f2edff,
+            #eaf6ff
         );
 
-    color: #f5efff;
+    color: #392d50;
     font-family: 'Inter', sans-serif;
 }
 
@@ -99,70 +129,137 @@ header[data-testid="stHeader"] {
     max-width: 1550px;
 }
 
+/* HEADINGS */
+
 h1, h2, h3 {
     font-family: 'Space Grotesk', sans-serif !important;
-    color: #f7edff !important;
+    color: #49345f !important;
 }
 
 p, label, span {
-    color: #ded2f3;
+    color: #554767;
 }
+
+/* GLASSMORPHISM SIDEBAR */
 
 [data-testid="stSidebar"] {
     min-width: 285px;
 }
 
 [data-testid="stSidebar"] > div:first-child {
-    background: linear-gradient(
-        160deg,
-        #201438,
-        #15152e 60%,
-        #19132d
-    );
-    border-right: 1px solid rgba(220,180,255,0.18);
-    box-shadow: 8px 0 35px rgba(0,0,0,0.3);
+    background:
+        linear-gradient(
+            160deg,
+            rgba(255, 220, 240, 0.82),
+            rgba(225, 215, 255, 0.82),
+            rgba(210, 235, 255, 0.86)
+        );
+
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+
+    border-right: 1px solid rgba(255, 255, 255, 0.75);
+
+    box-shadow:
+        8px 0 35px rgba(120, 90, 150, 0.13);
 }
 
-[data-testid="stSidebar"] .stMarkdown {
-    color: #f4eaff;
+/* SIDEBAR BRAND */
+
+.aurora-brand {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 3px;
+
+    background: linear-gradient(
+        90deg,
+        #9d65d5,
+        #ed7eae,
+        #659fe0
+    );
+
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.sidebar-caption {
+    font-size: 11px;
+    letter-spacing: 3px;
+    font-weight: 700;
+    color: #896a9e;
+}
+
+/* INTERACTIVE NAVIGATION */
+
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+    font-weight: 700;
+    color: #55416b;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+    gap: 8px;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadio"] label {
-    padding: 10px 12px;
-    border-radius: 11px;
-    transition: all 0.2s ease;
+    padding: 11px 13px;
+    border-radius: 13px;
+    transition: all 0.25s ease;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: rgba(187,134,252,0.18);
+    background: rgba(255, 255, 255, 0.58);
+    transform: translateX(4px);
+    box-shadow: 0 4px 14px rgba(140, 105, 175, 0.12);
 }
 
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow:
+        0 5px 16px rgba(140, 105, 175, 0.15);
+}
+
+/* SIDEBAR SELECTBOX */
+
+[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(180, 150, 210, 0.35);
+    border-radius: 12px;
+}
+
+/* METRIC CARDS */
+
 [data-testid="stMetric"] {
-    background: rgba(255,255,255,0.055);
-    border: 1px solid rgba(220,190,255,0.14);
-    padding: 17px;
-    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(180, 150, 210, 0.25);
+    padding: 18px;
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(120, 90, 150, 0.07);
+    backdrop-filter: blur(12px);
 }
 
 [data-testid="stMetricValue"] {
-    color: #ffffff;
-    font-weight: 700;
+    color: #7545a5;
+    font-weight: 800;
 }
 
 [data-testid="stMetricLabel"] {
-    color: #cdb9e9;
+    color: #79658c;
 }
+
+/* BUTTONS */
 
 .stButton > button {
     background: linear-gradient(
         105deg,
-        #9147d8,
-        #d94f9c,
-        #6579e8
+        #b77be8,
+        #f28dbb,
+        #83b9ef
     );
+
     color: white;
     border: none;
-    border-radius: 12px;
+    border-radius: 13px;
     min-height: 45px;
     font-weight: 700;
     transition: all 0.2s ease;
@@ -170,99 +267,110 @@ p, label, span {
 
 .stButton > button:hover {
     transform: translateY(-2px);
-    box-shadow: 0 5px 20px rgba(190,120,255,0.3);
+    box-shadow: 0 6px 18px rgba(180, 120, 210, 0.25);
     color: white;
 }
 
+/* DOWNLOAD BUTTON */
+
 .stDownloadButton > button {
-    border-radius: 10px;
-    border: 1px solid #ad7be7;
-    color: #f1ddff;
-    background: rgba(150,90,210,0.13);
+    border-radius: 12px;
+    border: 1px solid #c49ae5;
+    color: #7545a5;
+    background: rgba(255, 255, 255, 0.75);
 }
 
-div[data-baseweb="select"] > div {
-    background: rgba(255,255,255,0.07);
-    border-color: rgba(220,190,255,0.2);
-    border-radius: 10px;
-}
+/* DATAFRAME */
 
 [data-testid="stDataFrame"] {
-    border: 1px solid rgba(220,190,255,0.17);
-    border-radius: 13px;
+    border: 1px solid rgba(180, 150, 210, 0.25);
+    border-radius: 14px;
     overflow: hidden;
 }
 
-hr {
-    border-color: rgba(220,190,255,0.15);
-}
+/* CUSTOM GLASS CARDS */
 
-.aurora-brand {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 3px;
-    background: linear-gradient(
-        90deg,
-        #d9a3ff,
-        #ff8bc8,
-        #91bdff
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.aurora-card {
-    background: rgba(255,255,255,0.055);
-    border: 1px solid rgba(220,190,255,0.15);
-    border-radius: 16px;
+.glass-card {
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 18px;
     padding: 20px;
+    box-shadow: 0 8px 25px rgba(120, 90, 150, 0.09);
+    backdrop-filter: blur(15px);
 }
 
-.small-caption {
-    color: #bba9d7;
-    font-size: 12px;
+.glass-caption {
+    color: #806b98;
+    font-size: 13px;
+}
+
+hr {
+    border-color: rgba(160, 130, 190, 0.2);
 }
 
 </style>
 """, unsafe_allow_html=True)
 
+
 # ============================================================
-# 3. LOAD DATA
+# 4. LOAD DATASET
 # ============================================================
 
 @st.cache_data
 def load_data():
 
-    if not os.path.exists(DATA_PATH):
+    possible_files = [
+        find_project_file("P734 Datasets.csv"),
+        find_project_file("P734 Datasets.xlsx"),
+        find_project_file("P734 Datasets.xls")
+    ]
+
+    dataset_path = next(
+        (path for path in possible_files if path),
+        None
+    )
+
+    if dataset_path is None:
         raise FileNotFoundError(
-            f"Dataset not found: {DATA_PATH}"
+            "P734 Datasets.csv, .xlsx or .xls was not found. "
+            "Place the dataset in the project folder or app folder."
         )
 
-    data = pd.read_csv(DATA_PATH)
+    # Try CSV first because the supplied .xls dataset
+    # may actually contain CSV-formatted text.
+    try:
+        data = pd.read_csv(dataset_path)
+
+    except Exception:
+        data = pd.read_excel(dataset_path)
 
     date_col = next(
         (
-            col for col in
-            ["Date", "date", "Datetime", "datetime"]
+            col for col in [
+                "Date", "date", "Datetime", "datetime"
+            ]
             if col in data.columns
         ),
         None
     )
 
-    if date_col:
+    if date_col is not None:
+
         data[date_col] = pd.to_datetime(
-            data[date_col], errors="coerce"
+            data[date_col],
+            errors="coerce"
         )
+
         data = data.dropna(subset=[date_col])
         data = data.sort_values(date_col)
         data = data.set_index(date_col)
 
+    # Match the notebook target: Adj Close.
     close_col = next(
         (
-            col for col in
-            ["Close", "close", "Adj Close",
-             "Adj_Close", "Closing Price"]
+            col for col in [
+                "Adj Close", "Adj_Close"
+            ]
             if col in data.columns
         ),
         None
@@ -270,14 +378,19 @@ def load_data():
 
     if close_col is None:
         raise ValueError(
-            "Closing price column was not found."
+            "The dataset must contain the 'Adj Close' column "
+            "to match the forecasting notebook."
         )
 
     data[close_col] = pd.to_numeric(
-        data[close_col], errors="coerce"
+        data[close_col],
+        errors="coerce"
     )
 
     data = data.dropna(subset=[close_col])
+
+    if data.empty:
+        raise ValueError("No valid Adj Close values were found.")
 
     return data, close_col
 
@@ -285,50 +398,59 @@ def load_data():
 @st.cache_data
 def load_metadata():
 
-    if os.path.exists(METADATA_PATH):
+    path = find_artifact("metadata.json")
 
-        with open(METADATA_PATH, "r") as f:
-            return json.load(f)
+    if path is None:
+        return {}
 
-    return {}
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
 
 # ============================================================
-# 4. LOAD FORECASTING MODELS
+# 5. LOAD FORECASTING MODELS
 # ============================================================
 
 @st.cache_resource
 def load_models():
 
-    loaded = {}
+    loaded_models = {}
     errors = {}
 
-    for name, filename in MODEL_FILES.items():
+    for model_name, filename in MODEL_FILES.items():
 
         try:
 
-            path = hf_hub_download(
+            model_path = hf_hub_download(
                 repo_id=HF_REPO_ID,
                 filename=f"artifacts/{filename}",
                 repo_type="model"
             )
 
-            loaded[name] = joblib.load(path)
+            loaded_models[model_name] = joblib.load(
+                model_path
+            )
 
         except Exception as error:
 
-            errors[name] = str(error)
+            errors[model_name] = str(error)
 
-    return loaded, errors
+    return loaded_models, errors
 
 
 # ============================================================
-# 5. FORECASTING FUNCTIONS
+# 6. FORECASTING FUNCTIONS
 # ============================================================
 
 def create_features(history):
 
     values = np.asarray(history, dtype=float)
+
+    if len(values) < 20:
+        raise ValueError(
+            "At least 20 historical values are needed "
+            "to calculate the moving averages."
+        )
 
     features = {}
 
@@ -349,7 +471,10 @@ def forecast_machine_learning(
     feature_columns
 ):
 
-    values = list(np.asarray(history, dtype=float))
+    values = list(
+        np.asarray(history, dtype=float)
+    )
+
     predictions = []
 
     for _ in range(days):
@@ -376,14 +501,14 @@ def forecast_machine_learning(
 
 
 def generate_forecast(
-    name,
+    model_name,
     model,
     history,
     days,
     feature_columns
 ):
 
-    if name in ["Random Forest", "XGBoost"]:
+    if model_name in ["Random Forest", "XGBoost"]:
 
         return forecast_machine_learning(
             model,
@@ -392,14 +517,14 @@ def generate_forecast(
             feature_columns
         )
 
-    if name == "ARIMA":
+    elif model_name == "ARIMA":
 
         return np.asarray(
             model.forecast(steps=days),
             dtype=float
         )
 
-    if name == "SARIMAX":
+    elif model_name == "SARIMAX":
 
         return np.asarray(
             model.get_forecast(
@@ -408,16 +533,17 @@ def generate_forecast(
             dtype=float
         )
 
-    raise ValueError("Unsupported forecasting model.")
+    else:
+        raise ValueError("Unsupported forecasting model.")
 
 
 # ============================================================
-# 6. LOAD PROJECT
+# 7. LOAD PROJECT
 # ============================================================
 
 try:
 
-    df, close_col = load_data()
+    df, target_column = load_data()
     metadata = load_metadata()
     models, model_errors = load_models()
 
@@ -427,10 +553,12 @@ except Exception as error:
     st.stop()
 
 
-close_prices = df[close_col].dropna()
+adj_close_prices = df[target_column].dropna()
 
-if len(close_prices) < 20:
-    st.error("At least 20 historical observations are required.")
+if len(adj_close_prices) < 20:
+    st.error(
+        "At least 20 historical observations are required."
+    )
     st.stop()
 
 feature_columns = metadata.get(
@@ -438,8 +566,25 @@ feature_columns = metadata.get(
     DEFAULT_FEATURES
 )
 
+# Verify the expected ML feature names.
+if not isinstance(feature_columns, list):
+    feature_columns = DEFAULT_FEATURES
+
+missing_features = [
+    feature for feature in feature_columns
+    if feature not in DEFAULT_FEATURES
+]
+
+if missing_features:
+    st.error(
+        "Unexpected feature names in metadata: "
+        + ", ".join(missing_features)
+    )
+    st.stop()
+
+
 # ============================================================
-# 7. SIDEBAR
+# 8. INTERACTIVE GLASS SIDEBAR
 # ============================================================
 
 with st.sidebar:
@@ -449,20 +594,25 @@ with st.sidebar:
         unsafe_allow_html=True
     )
 
-    st.caption("STOCK INTELLIGENCE")
+    st.markdown(
+        '<div class="sidebar-caption">'
+        'STOCK INTELLIGENCE'
+        '</div>',
+        unsafe_allow_html=True
+    )
 
     st.divider()
 
-    st.markdown("### Navigation")
+    st.markdown("### ✧ Navigation")
 
     page = st.radio(
-        "Navigate",
+        "Choose a page",
         [
-            "Overview",
-            "Analytics",
-            "Forecast",
-            "Model Performance",
-            "About Project"
+            "🏠 Overview",
+            "📊 Analytics",
+            "🔮 Forecast",
+            "📈 Model Performance",
+            "ℹ️ About Project"
         ],
         label_visibility="collapsed",
         key="navigation"
@@ -470,39 +620,36 @@ with st.sidebar:
 
     st.divider()
 
-    st.markdown("### Forecast Settings")
+    st.markdown("### ⚙️ Model Settings")
 
     selected_model = st.selectbox(
-        "Forecasting model",
+        "Select forecasting model",
         list(MODEL_FILES.keys()),
         key="selected_model"
     )
 
-    selected_days = st.selectbox(
-        "Forecast duration",
-        [5, 10, 15, 20, 30, 60],
-        index=2,
-        format_func=lambda x: f"{x} business days",
-        key="selected_days"
-    )
-
-    generate_button = st.button(
-        "✦ Generate Forecast",
-        use_container_width=True,
-        key="forecast_action"
-    )
-
     st.divider()
 
-    st.caption("Machine Learning")
-    st.caption("Time Series Forecasting")
-    st.caption("Data Analytics")
+    st.markdown(
+        """
+        <div class="glass-caption">
+        ✦ Machine Learning<br>
+        ✦ Time Series Forecasting<br>
+        ✦ Data Analytics
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
 
 # ============================================================
-# 8. HEADER
+# 9. MAIN HEADER
 # ============================================================
 
-st.title("✦ AURORA")
+st.markdown(
+    '<div class="aurora-brand">✦ AURORA</div>',
+    unsafe_allow_html=True
+)
 
 st.subheader("STOCK INTELLIGENCE")
 
@@ -512,59 +659,12 @@ st.caption(
 
 st.divider()
 
-# ============================================================
-# 9. FORECAST ACTION
-# ============================================================
-
-if generate_button:
-
-    if selected_model not in models:
-
-        st.session_state.pop("forecast_result", None)
-
-        st.error(
-            f"{selected_model} is unavailable. "
-            "Check the model loading status."
-        )
-
-    else:
-
-        try:
-
-            with st.spinner("Generating stock forecast..."):
-
-                predictions = generate_forecast(
-                    selected_model,
-                    models[selected_model],
-                    close_prices.values,
-                    selected_days,
-                    feature_columns
-                )
-
-                future_dates = pd.bdate_range(
-                    start=pd.Timestamp(close_prices.index[-1])
-                    + pd.offsets.BDay(1),
-                    periods=selected_days
-                )
-
-                result = pd.DataFrame({
-                    "Date": future_dates,
-                    "Predicted Closing Price": predictions
-                })
-
-                st.session_state["forecast_result"] = result
-                st.session_state["forecast_model"] = selected_model
-                st.session_state["forecast_days"] = selected_days
-
-        except Exception as error:
-
-            st.error(f"Forecast failed: {error}")
 
 # ============================================================
 # 10. OVERVIEW
 # ============================================================
 
-if page == "Overview":
+if page == "🏠 Overview":
 
     st.header("Dashboard Overview")
 
@@ -576,23 +676,23 @@ if page == "Overview":
     c1, c2, c3, c4 = st.columns(4)
 
     c1.metric(
-        "Latest Closing Price",
-        f"${close_prices.iloc[-1]:,.2f}"
+        "Latest Adj Close",
+        f"{adj_close_prices.iloc[-1]:,.2f}"
     )
 
     c2.metric(
         "Highest Price",
-        f"${close_prices.max():,.2f}"
+        f"{adj_close_prices.max():,.2f}"
     )
 
     c3.metric(
         "Lowest Price",
-        f"${close_prices.min():,.2f}"
+        f"{adj_close_prices.min():,.2f}"
     )
 
     c4.metric(
         "Total Records",
-        f"{len(close_prices):,}"
+        f"{len(adj_close_prices):,}"
     )
 
     st.markdown("### Historical Stock Performance")
@@ -601,27 +701,28 @@ if page == "Overview":
 
     fig.add_trace(
         go.Scatter(
-            x=close_prices.index,
-            y=close_prices.values,
+            x=adj_close_prices.index,
+            y=adj_close_prices.values,
             mode="lines",
-            name="Closing Price",
+            name="Adj Close",
             line=dict(
-                color="#c88aff",
+                color="#a875d5",
                 width=2.5
             ),
             fill="tozeroy",
-            fillcolor="rgba(200,138,255,0.07)"
+            fillcolor="rgba(200,138,255,0.10)"
         )
     )
 
     fig.update_layout(
-        template="plotly_dark",
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
+        template="plotly_white",
+        paper_bgcolor="rgba(255,255,255,0.25)",
+        plot_bgcolor="rgba(255,255,255,0.15)",
         height=470,
         margin=dict(l=20, r=20, t=25, b=20),
         xaxis_title="Date",
-        yaxis_title="Closing Price"
+        yaxis_title="Adjusted Closing Price",
+        font=dict(color="#554767")
     )
 
     st.plotly_chart(
@@ -636,11 +737,12 @@ if page == "Overview":
         use_container_width=True
     )
 
+
 # ============================================================
 # 11. ANALYTICS
 # ============================================================
 
-elif page == "Analytics":
+elif page == "📊 Analytics":
 
     st.header("Market Analytics")
 
@@ -656,24 +758,28 @@ elif page == "Analytics":
 
         fig.add_trace(
             go.Histogram(
-                x=close_prices,
+                x=adj_close_prices,
                 nbinsx=35,
-                marker_color="#c88aff"
+                marker_color="#b77be8"
             )
         )
 
         fig.update_layout(
-            template="plotly_dark",
+            template="plotly_white",
             height=420,
-            title="Closing Price Distribution",
-            paper_bgcolor="rgba(0,0,0,0)"
+            title="Adjusted Closing Price Distribution",
+            paper_bgcolor="rgba(255,255,255,0.25)",
+            font=dict(color="#554767")
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
     with tab2:
 
-        returns = close_prices.pct_change() * 100
+        returns = adj_close_prices.pct_change() * 100
 
         fig = go.Figure()
 
@@ -684,20 +790,26 @@ elif page == "Analytics":
                 mode="lines",
                 name="Daily Returns",
                 line=dict(
-                    color="#ff85c1",
-                    width=1.5
+                    color="#ed83b4",
+                    width=1.7
                 )
             )
         )
 
         fig.update_layout(
-            template="plotly_dark",
+            template="plotly_white",
             height=420,
             title="Daily Percentage Returns",
-            paper_bgcolor="rgba(0,0,0,0)"
+            paper_bgcolor="rgba(255,255,255,0.25)",
+            xaxis_title="Date",
+            yaxis_title="Return (%)",
+            font=dict(color="#554767")
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
     with tab3:
 
@@ -705,94 +817,243 @@ elif page == "Analytics":
 
         fig.add_trace(
             go.Scatter(
-                x=close_prices.index,
-                y=close_prices,
-                name="Closing Price",
-                line=dict(color="#ffffff", width=2)
+                x=adj_close_prices.index,
+                y=adj_close_prices,
+                name="Adj Close",
+                line=dict(
+                    color="#8062aa",
+                    width=2
+                )
             )
         )
 
         for window, color in [
-            (5, "#c88aff"),
-            (10, "#ff85c1"),
-            (20, "#82b7ff")
+            (5, "#b77be8"),
+            (10, "#ed83b4"),
+            (20, "#83b9ef")
         ]:
 
             fig.add_trace(
                 go.Scatter(
-                    x=close_prices.index,
-                    y=close_prices.rolling(window).mean(),
+                    x=adj_close_prices.index,
+                    y=adj_close_prices.rolling(window).mean(),
                     name=f"MA {window}",
-                    line=dict(color=color, width=1.7)
+                    line=dict(
+                        color=color,
+                        width=1.8
+                    )
                 )
             )
 
         fig.update_layout(
-            template="plotly_dark",
+            template="plotly_white",
             height=450,
             title="Moving Average Analysis",
-            paper_bgcolor="rgba(0,0,0,0)"
+            paper_bgcolor="rgba(255,255,255,0.25)",
+            xaxis_title="Date",
+            yaxis_title="Adjusted Closing Price",
+            font=dict(color="#554767")
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
 
 # ============================================================
 # 12. FORECAST
 # ============================================================
 
-elif page == "Forecast":
+elif page == "🔮 Forecast":
 
     st.header("Stock Price Forecast")
 
     st.write(
-        "Configure the forecasting model and forecast duration "
-        "from the sidebar, then generate your predictions."
+        "Choose your forecast duration and generate predictions "
+        "using one of the four forecasting models."
     )
 
-    if "forecast_result" not in st.session_state:
+    st.markdown("### Forecast Configuration")
 
-        st.info(
-            "Select a forecasting model and number of business "
-            "days from the sidebar. Click Generate Forecast to begin."
+    duration_col, action_col = st.columns(
+        [1, 1],
+        gap="large"
+    )
+
+    with duration_col:
+
+        selected_days = st.selectbox(
+            "Forecast duration",
+            [5, 10, 15, 20, 30, 60],
+            index=2,
+            format_func=lambda x: f"{x} business days",
+            key="forecast_duration"
         )
 
-    else:
+    with action_col:
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        generate_button = st.button(
+            "✦ Generate Forecast",
+            use_container_width=True,
+            key="generate_forecast"
+        )
+
+    st.caption(
+        f"Selected model: {selected_model} | "
+        f"Forecast period: {selected_days} business days"
+    )
+
+    # Generate only when the user clicks the button.
+    if generate_button:
+
+        if selected_model not in models:
+
+            st.session_state.pop(
+                "forecast_result",
+                None
+            )
+
+            st.error(
+                f"{selected_model} is unavailable. "
+                "Check Model Performance for loading details."
+            )
+
+        else:
+
+            try:
+
+                with st.spinner(
+                    f"Generating {selected_days}-day forecast..."
+                ):
+
+                    predictions = generate_forecast(
+                        selected_model,
+                        models[selected_model],
+                        adj_close_prices.values,
+                        selected_days,
+                        feature_columns
+                    )
+
+                    if len(predictions) != selected_days:
+                        raise ValueError(
+                            "The model returned an unexpected "
+                            "number of predictions."
+                        )
+
+                    if not np.all(np.isfinite(predictions)):
+                        raise ValueError(
+                            "The model returned invalid predictions."
+                        )
+
+                    if isinstance(
+                        adj_close_prices.index,
+                        pd.DatetimeIndex
+                    ):
+
+                        future_dates = pd.bdate_range(
+                            start=(
+                                adj_close_prices.index[-1]
+                                + pd.offsets.BDay(1)
+                            ),
+                            periods=selected_days
+                        )
+
+                    else:
+
+                        future_dates = pd.bdate_range(
+                            start=pd.Timestamp.today().normalize(),
+                            periods=selected_days
+                        )
+
+                    result = pd.DataFrame({
+                        "Date": future_dates,
+                        "Predicted Adj Close": predictions
+                    })
+
+                    st.session_state["forecast_result"] = result
+
+                    st.session_state["forecast_model"] = (
+                        selected_model
+                    )
+
+                    st.session_state["forecast_days"] = (
+                        selected_days
+                    )
+
+            except Exception as error:
+
+                st.session_state.pop(
+                    "forecast_result",
+                    None
+                )
+
+                st.error(
+                    f"Forecast generation failed: {error}"
+                )
+
+    # Display previously generated forecast.
+    if "forecast_result" in st.session_state:
 
         result = st.session_state["forecast_result"]
 
-        st.markdown(
-            f"### {st.session_state['forecast_model']} Forecast"
-        )
-
-        m1, m2, m3 = st.columns(3)
-
-        m1.metric(
-            "First Prediction",
-            f"${result.iloc[0, 1]:,.2f}"
-        )
-
-        m2.metric(
-            "Final Prediction",
-            f"${result.iloc[-1, 1]:,.2f}"
-        )
-
-        m3.metric(
-            "Average Forecast",
-            f"${result.iloc[:, 1].mean():,.2f}"
-        )
+        forecast_model = st.session_state["forecast_model"]
+        forecast_days = st.session_state["forecast_days"]
 
         st.divider()
 
-        chart_col, values_col = st.columns(
-            [1.65, 1],
+        st.markdown(
+            f"### ✧ {forecast_model} Forecast"
+        )
+
+        # Forecast summary and chart side by side.
+        summary_col, chart_col = st.columns(
+            [0.85, 1.65],
             gap="large"
         )
+
+        with summary_col:
+
+            st.markdown("### Forecast Summary")
+
+            st.metric(
+                "Forecast Duration",
+                f"{forecast_days} Days"
+            )
+
+            st.metric(
+                "First Prediction",
+                f"{result['Predicted Adj Close'].iloc[0]:,.2f}"
+            )
+
+            st.metric(
+                "Final Prediction",
+                f"{result['Predicted Adj Close'].iloc[-1]:,.2f}"
+            )
+
+            st.metric(
+                "Average Forecast",
+                f"{result['Predicted Adj Close'].mean():,.2f}"
+            )
+
+            st.markdown(
+                """
+                <div class="glass-caption">
+                Predictions are generated recursively for
+                machine-learning models and directly from
+                fitted time-series models for ARIMA/SARIMAX.
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
         with chart_col:
 
             st.markdown("### Forecast Visualization")
 
-            history = close_prices.tail(120)
+            history = adj_close_prices.tail(120)
 
             fig = go.Figure()
 
@@ -801,9 +1062,9 @@ elif page == "Forecast":
                     x=history.index,
                     y=history.values,
                     mode="lines",
-                    name="Historical",
+                    name="Historical Adj Close",
                     line=dict(
-                        color="#bd83ff",
+                        color="#a875d5",
                         width=2.5
                     )
                 )
@@ -812,11 +1073,11 @@ elif page == "Forecast":
             fig.add_trace(
                 go.Scatter(
                     x=result["Date"],
-                    y=result["Predicted Closing Price"],
+                    y=result["Predicted Adj Close"],
                     mode="lines+markers",
                     name="Forecast",
                     line=dict(
-                        color="#ff80bd",
+                        color="#ed83b4",
                         width=3,
                         dash="dash"
                     ),
@@ -825,14 +1086,18 @@ elif page == "Forecast":
             )
 
             fig.update_layout(
-                template="plotly_dark",
-                height=460,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
+                template="plotly_white",
+                height=430,
+                paper_bgcolor="rgba(255,255,255,0.25)",
+                plot_bgcolor="rgba(255,255,255,0.15)",
                 margin=dict(l=10, r=10, t=25, b=10),
                 xaxis_title="Date",
-                yaxis_title="Closing Price",
-                legend=dict(orientation="h", y=1.1)
+                yaxis_title="Adjusted Closing Price",
+                legend=dict(
+                    orientation="h",
+                    y=1.1
+                ),
+                font=dict(color="#554767")
             )
 
             st.plotly_chart(
@@ -840,115 +1105,154 @@ elif page == "Forecast":
                 use_container_width=True
             )
 
-        with values_col:
+        st.divider()
 
-            st.markdown("### Forecast Values")
+        st.markdown("### Forecast Values")
 
-            formatted = result.copy()
+        formatted_result = result.copy()
 
-            formatted["Predicted Closing Price"] = (
-                formatted["Predicted Closing Price"].round(2)
-            )
+        formatted_result["Predicted Adj Close"] = (
+            formatted_result["Predicted Adj Close"].round(2)
+        )
 
-            st.dataframe(
-                formatted,
-                hide_index=True,
-                use_container_width=True,
-                height=460
-            )
+        st.dataframe(
+            formatted_result,
+            hide_index=True,
+            use_container_width=True
+        )
 
-            csv = result.to_csv(
-                index=False
-            ).encode("utf-8")
+        csv_data = result.to_csv(
+            index=False
+        ).encode("utf-8")
 
-            st.download_button(
-                "Download Forecast CSV",
-                data=csv,
-                file_name="aurora_forecast.csv",
-                mime="text/csv",
-                use_container_width=True
-            )
+        st.download_button(
+            "Download Forecast CSV",
+            data=csv_data,
+            file_name="aurora_stock_forecast.csv",
+            mime="text/csv"
+        )
+
+    else:
+
+        st.info(
+            "Choose a forecast duration and click "
+            "'Generate Forecast' to display your predictions."
+        )
+
 
 # ============================================================
 # 13. MODEL PERFORMANCE
 # ============================================================
 
-elif page == "Model Performance":
+elif page == "📈 Model Performance":
 
     st.header("Model Performance")
 
-    if os.path.exists(METRICS_PATH):
+    metrics_path = find_artifact("model_metrics.csv")
 
-        metrics = pd.read_csv(METRICS_PATH)
+    if metrics_path:
 
-        st.dataframe(
-            metrics,
-            use_container_width=True,
-            hide_index=True
-        )
+        try:
 
-        numeric_cols = metrics.select_dtypes(
-            include=np.number
-        ).columns.tolist()
+            metrics = pd.read_csv(metrics_path)
 
-        if numeric_cols:
+            st.markdown("### Evaluation Metrics")
 
-            metric_name = st.selectbox(
-                "Select performance metric",
-                numeric_cols
+            st.dataframe(
+                metrics,
+                use_container_width=True,
+                hide_index=True
             )
 
-            fig = go.Figure()
+            numeric_columns = metrics.select_dtypes(
+                include=np.number
+            ).columns.tolist()
 
-            fig.add_trace(
-                go.Bar(
-                    x=metrics.iloc[:, 0].astype(str),
-                    y=metrics[metric_name],
-                    marker_color="#bb83ff"
+            if numeric_columns:
+
+                metric_name = st.selectbox(
+                    "Select performance metric",
+                    numeric_columns
                 )
-            )
 
-            fig.update_layout(
-                template="plotly_dark",
-                title=metric_name,
-                height=400,
-                paper_bgcolor="rgba(0,0,0,0)"
-            )
+                model_column = metrics.columns[0]
 
-            st.plotly_chart(
-                fig,
-                use_container_width=True
+                fig = go.Figure()
+
+                fig.add_trace(
+                    go.Bar(
+                        x=metrics[model_column].astype(str),
+                        y=metrics[metric_name],
+                        marker_color="#b77be8"
+                    )
+                )
+
+                fig.update_layout(
+                    template="plotly_white",
+                    title=metric_name,
+                    height=400,
+                    paper_bgcolor="rgba(255,255,255,0.25)",
+                    font=dict(color="#554767")
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+        except Exception as error:
+
+            st.error(
+                f"Unable to read model metrics: {error}"
             )
 
     else:
 
-        st.warning("Model metrics file was not found.")
+        st.warning(
+            "model_metrics.csv was not found in the artifacts folder."
+        )
+
+    st.divider()
 
     st.markdown("### Model Loading Status")
 
-    for name in MODEL_FILES:
+    for model_name in MODEL_FILES:
 
-        if name in models:
-            st.success(f"{name} — Available")
+        if model_name in models:
+
+            st.success(
+                f"{model_name} — Available"
+            )
+
         else:
-            st.error(f"{name} — Not available")
 
-            if name in model_errors:
-                with st.expander("View loading error"):
-                    st.code(model_errors[name])
+            st.error(
+                f"{model_name} — Not available"
+            )
+
+            if model_name in model_errors:
+
+                with st.expander(
+                    f"View {model_name} loading error"
+                ):
+
+                    st.code(
+                        model_errors[model_name]
+                    )
+
 
 # ============================================================
 # 14. ABOUT PROJECT
 # ============================================================
 
-elif page == "About Project":
+elif page == "ℹ️ About Project":
 
     st.header("About Aurora")
 
     st.write("""
     Aurora Stock Intelligence is a group project focused on
     stock price analysis and forecasting using machine learning,
-    time series modelling, and data analytics.
+    time-series modelling, and data analytics.
 
     The application combines historical market data,
     interactive visualizations, forecasting algorithms,
@@ -983,6 +1287,21 @@ elif page == "About Project":
     Python • Streamlit • Pandas • NumPy • Scikit-learn
     • XGBoost • Statsmodels • Plotly • Hugging Face
     """)
+
+    st.markdown("### Project Data")
+
+    st.write(
+        f"Historical observations: {len(adj_close_prices):,}"
+    )
+
+    st.write(
+        f"Forecast target: {target_column}"
+    )
+
+    st.write(
+        f"Loaded forecasting models: {len(models)} / 4"
+    )
+
 
 # ============================================================
 # 15. FOOTER
