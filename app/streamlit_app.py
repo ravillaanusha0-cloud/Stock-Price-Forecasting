@@ -418,22 +418,40 @@ def load_models():
     errors = {}
 
     for model_name, filename in MODEL_FILES.items():
-
         try:
-
             model_path = hf_hub_download(
                 repo_id=HF_REPO_ID,
                 filename=f"artifacts/{filename}",
                 repo_type="model"
             )
 
-            loaded_models[model_name] = joblib.load(
-                model_path
-            )
+            loaded_model = joblib.load(model_path)
+
+            # Fail clearly if the downloaded artifact is not the
+            # expected estimator / fitted time-series results object.
+            if model_name in ["Random Forest", "XGBoost"]:
+                if not callable(getattr(loaded_model, "predict", None)):
+                    raise TypeError(
+                        "The downloaded artifact does not expose predict(). "
+                        "Check that the correct trained estimator was uploaded."
+                    )
+            else:
+                has_forecast = (
+                    callable(getattr(loaded_model, "forecast", None))
+                    or callable(getattr(loaded_model, "get_forecast", None))
+                )
+                if not has_forecast:
+                    raise TypeError(
+                        "The downloaded artifact is not a fitted Statsmodels "
+                        "results object with forecast support."
+                    )
+
+            loaded_models[model_name] = loaded_model
 
         except Exception as error:
-
-            errors[model_name] = str(error)
+            errors[model_name] = (
+                f"{type(error).__name__}: {error}"
+            )
 
     return loaded_models, errors
 
@@ -500,6 +518,139 @@ def forecast_machine_learning(
     return np.asarray(predictions)
 
 
+def _extract_statistical_forecast(fitted_result, days):
+    """
+    Request a forecast using an integer horizon. Integer horizons avoid
+    asking Statsmodels to construct future dates from an unsupported index.
+    """
+    days = int(days)
+
+    if callable(getattr(fitted_result, "get_forecast", None)):
+        forecast_object = fitted_result.get_forecast(steps=days)
+        forecast_values = forecast_object.predicted_mean
+    elif callable(getattr(fitted_result, "forecast", None)):
+        forecast_values = fitted_result.forecast(steps=days)
+    else:
+        raise TypeError(
+            "The saved time-series artifact has no forecast/get_forecast method."
+        )
+
+    values = np.asarray(forecast_values, dtype=float).reshape(-1)
+
+    if len(values) != days:
+        raise ValueError(
+            f"Statsmodels returned {len(values)} predictions; "
+            f"{days} were requested."
+        )
+
+    if not np.all(np.isfinite(values)):
+        raise ValueError("The time-series model returned NaN or infinite predictions.")
+
+    return values
+
+
+def _refit_statistical_model(model_name, fitted_result, history, days):
+    """
+    Fallback for older Statsmodels artifacts whose stored date index cannot
+    produce an out-of-sample forecast. Refit the same ARIMA/SARIMAX orders
+    on the supplied Adj Close history using a simple integer index.
+    """
+    underlying_model = getattr(fitted_result, "model", None)
+    if underlying_model is None:
+        raise RuntimeError(
+            "The saved artifact does not expose its underlying Statsmodels model."
+        )
+
+    order = getattr(underlying_model, "order", None)
+    seasonal_order = getattr(
+        underlying_model, "seasonal_order", (0, 0, 0, 0)
+    )
+    trend = getattr(underlying_model, "trend", None)
+
+    if order is None:
+        specification = getattr(underlying_model, "_specification", None)
+        order = getattr(specification, "order", None)
+        seasonal_order = getattr(
+            specification, "seasonal_order", seasonal_order
+        )
+
+    if order is None:
+        raise RuntimeError(
+            "Could not read the saved model's ARIMA order. "
+            "The model artifact may need to be re-exported."
+        )
+
+    values = np.asarray(history, dtype=float).reshape(-1)
+    if len(values) < 30:
+        raise ValueError(
+            "At least 30 historical observations are required to refit "
+            "the time-series model safely."
+        )
+
+    # A RangeIndex prevents Statsmodels from relying on the original
+    # unsupported DatetimeIndex when forecasting.
+    integer_indexed_history = pd.Series(
+        values,
+        index=pd.RangeIndex(start=0, stop=len(values), step=1),
+        name="Adj Close"
+    )
+
+    if model_name == "ARIMA":
+        from statsmodels.tsa.arima.model import ARIMA
+
+        refitted = ARIMA(
+            integer_indexed_history,
+            order=order,
+            seasonal_order=seasonal_order,
+            trend=trend
+        ).fit()
+
+    elif model_name == "SARIMAX":
+        from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+        refitted = SARIMAX(
+            integer_indexed_history,
+            order=order,
+            seasonal_order=seasonal_order,
+            trend=trend,
+            enforce_stationarity=getattr(
+                underlying_model, "enforce_stationarity", True
+            ),
+            enforce_invertibility=getattr(
+                underlying_model, "enforce_invertibility", True
+            )
+        ).fit(disp=False)
+
+    else:
+        raise ValueError(f"Unsupported statistical model: {model_name}")
+
+    return _extract_statistical_forecast(refitted, days)
+
+
+def forecast_statistical(model_name, model, history, days):
+    """
+    First use the saved fitted model. If its index prevents forecasting,
+    refit the same model specification on an integer-indexed history.
+    """
+    try:
+        return _extract_statistical_forecast(model, days)
+    except Exception as original_error:
+        try:
+            return _refit_statistical_model(
+                model_name=model_name,
+                fitted_result=model,
+                history=history,
+                days=days
+            )
+        except Exception as fallback_error:
+            raise RuntimeError(
+                f"{model_name} forecast failed with the saved artifact "
+                f"({type(original_error).__name__}: {original_error}). "
+                f"Integer-index refit also failed "
+                f"({type(fallback_error).__name__}: {fallback_error})."
+            ) from fallback_error
+
+
 def generate_forecast(
     model_name,
     model,
@@ -509,7 +660,6 @@ def generate_forecast(
 ):
 
     if model_name in ["Random Forest", "XGBoost"]:
-
         return forecast_machine_learning(
             model,
             history,
@@ -517,24 +667,15 @@ def generate_forecast(
             feature_columns
         )
 
-    elif model_name == "ARIMA":
-
-        return np.asarray(
-            model.forecast(steps=days),
-            dtype=float
+    if model_name in ["ARIMA", "SARIMAX"]:
+        return forecast_statistical(
+            model_name,
+            model,
+            history,
+            days
         )
 
-    elif model_name == "SARIMAX":
-
-        return np.asarray(
-            model.get_forecast(
-                steps=days
-            ).predicted_mean,
-            dtype=float
-        )
-
-    else:
-        raise ValueError("Unsupported forecasting model.")
+    raise ValueError("Unsupported forecasting model.")
 
 
 # ============================================================
@@ -1147,6 +1288,25 @@ elif page == "🔮 Forecast":
 elif page == "📈 Model Performance":
 
     st.header("Model Performance")
+
+    # Runtime versions help diagnose joblib / scikit-learn /
+    # Statsmodels compatibility problems on Streamlit Cloud.
+    import sklearn
+    import statsmodels
+
+    with st.expander("Deployment environment diagnostics"):
+        st.write(f"Python: {os.sys.version.split()[0]}")
+        st.write(f"scikit-learn: {sklearn.__version__}")
+        st.write(f"statsmodels: {statsmodels.__version__}")
+        st.write(f"NumPy: {np.__version__}")
+        st.write(f"pandas: {pd.__version__}")
+        st.write(f"joblib: {joblib.__version__}")
+        try:
+            from importlib.metadata import version
+            xgboost_version = version("xgboost")
+        except Exception:
+            xgboost_version = "not installed / unavailable"
+        st.write(f"XGBoost package: {xgboost_version}")
 
     metrics_path = find_artifact("model_metrics.csv")
 

@@ -1,0 +1,68 @@
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.bak
+~$*
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+
+# Test and coverage files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Temporary Git backup
+.git-new-backup/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+.streamlit/secrets.toml

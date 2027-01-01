@@ -12,21 +12,22 @@
     "MA_20"
   ],
   "best_arima_order": [
-    0,
+    2,
     1,
-    1
+    2
   ],
   "best_sarimax_order": [
-    0,
+    2,
     1,
-    1
+    2
   ],
   "best_seasonal_order": [
-    1,
     0,
-    1,
+    0,
+    0,
     5
   ],
-  "last_close": 291.519989,
+  "target_column": "Adj Close",
+  "last_target_value": 289.522614,
   "last_date": "2019-12-30"
 }
